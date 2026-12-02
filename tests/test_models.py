@@ -4022,6 +4022,12 @@ class TestModels(unittest.TestCase):
         }
         args = granitemoehybrid.ModelArgs.from_dict(config)
         self.assertEqual(args.rope_theta, 1000.0)
+        # No time_step_limit in the config: use transformers' default (#2123).
+        self.assertEqual(args.time_step_limit, (0.0, float("inf")))
+        explicit = granitemoehybrid.ModelArgs.from_dict(
+            {**config, "time_step_limit": [0.001, 100.0]}
+        )
+        self.assertEqual(tuple(explicit.time_step_limit), (0.001, 100.0))
 
         model = granitemoehybrid.Model(args)
         self.model_test_runner(

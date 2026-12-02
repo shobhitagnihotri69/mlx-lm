@@ -50,7 +50,9 @@ class ModelArgs(BaseModelArgs):
     # Other optional parameters
     position_embedding_type: str = "rope"
     tie_word_embeddings: bool = True
-    time_step_limit: Tuple[float, float] = (0.001, 100.0)
+    # Matches transformers' GraniteMoeHybridConfig default. Granite 4.0 H
+    # checkpoints do not set this key, so the default is what they run with.
+    time_step_limit: Optional[Tuple[float, float]] = None
 
     # rope_theta may arrive as a flat field (older configs) or nested under
     # rope_parameters (newer transformers releases, e.g. Granite 4.0 Hybrid
@@ -59,6 +61,8 @@ class ModelArgs(BaseModelArgs):
     rope_parameters: Optional[dict] = None
 
     def __post_init__(self):
+        if self.time_step_limit is None:
+            self.time_step_limit = (0.0, float("inf"))
         if self.rope_parameters is not None and "rope_theta" in self.rope_parameters:
             self.rope_theta = self.rope_parameters["rope_theta"]
 
