@@ -432,6 +432,18 @@ class TestServer(unittest.TestCase):
         self.assertIn("id", response_body)
         self.assertIn("choices", response_body)
 
+    def test_handle_completions_stream_options_without_include_usage(self):
+        for endpoint, body in (
+            ("chat/completions", {"messages": [{"role": "user", "content": "Hi"}]}),
+            ("completions", {"prompt": "Hi"}),
+        ):
+            url = f"http://localhost:{self.port}/v1/{endpoint}"
+            body = {**body, "max_tokens": 5, "stream": True, "stream_options": {}}
+            response = requests.post(url, json=body, stream=True)
+            events = [line for line in response.iter_lines() if line]
+            self.assertEqual(events[-1], b"data: [DONE]")
+            self.assertNotIn(b'"usage"', b"".join(events))
+
     def test_handle_chat_completions_with_content_fragments(self):
         url = f"http://localhost:{self.port}/v1/chat/completions"
         chat_post_data = {
